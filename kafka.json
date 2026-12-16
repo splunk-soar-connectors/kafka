@@ -3,6 +3,11 @@
     "name": "Kafka",
     "description": "This app implements ingesting and sending data on the Apache Kafka messaging system",
     "publisher": "Splunk",
+    "contributors": [
+        {
+            "name": "Tevfik Aksoy"
+        }
+    ],
     "package_name": "phantom_kafka",
     "type": "devops",
     "license": "Copyright (c) 2017-2026 Splunk Inc.",
@@ -78,6 +83,30 @@
             "description": "Path to CA certificate file",
             "required": false,
             "order": 9
+        },
+        "sasl_mechanism": {
+            "data_type": "string",
+            "description": "SASL mechanism for username/password authentication",
+            "required": false,
+            "value_list": [
+                "",
+                "SCRAM-SHA-256",
+                "SCRAM-SHA-512"
+            ],
+            "default": "",
+            "order": 10
+        },
+        "sasl_username": {
+            "data_type": "string",
+            "description": "SASL username",
+            "required": false,
+            "order": 11
+        },
+        "sasl_password": {
+            "data_type": "password",
+            "description": "SASL password",
+            "required": false,
+            "order": 12
         }
     },
     "actions": [

@@ -48,6 +48,11 @@ KAFKA_ERROR_EMPTY_LIST = "Got an empty list as message to send. To send an empty
 KAFKA_ERROR_PARSER_ARGS = "{0}: parse_messages() should take exactly 2 arguments, takes {1} instead"
 KAFKA_ERROR_SSL_CONFIG = "To use SSL, at least one of cert_file, key_file, or ca_cert asset configuration parameters must be filled out"
 KAFKA_ERROR_SAVE_CONTAINER = "Failed to save ingested Kafka data: {0}"
+KAFKA_SCRAM_MECHANISMS = ("SCRAM-SHA-256", "SCRAM-SHA-512")
+KAFKA_ERROR_SASL_MECHANISM = "Invalid sasl_mechanism: {0}. Valid values are: " + ", ".join(KAFKA_SCRAM_MECHANISMS)
+KAFKA_ERROR_SASL_CREDENTIALS = "sasl_username and sasl_password are required when sasl_mechanism is set"
+KAFKA_ERROR_MULTIPLE_AUTH = "use_kerberos and sasl_mechanism cannot both be configured"
+KAFKA_METADATA_TIMEOUT_MS = 10000
 
 KAFKA_TEST_CONNECTIVITY_FAILED = "Test Connectivity Failed"
 KAFKA_TEST_CONNECTIVITY_PASSED = "Test Connectivity Passed"
