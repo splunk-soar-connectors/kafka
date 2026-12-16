@@ -26,7 +26,8 @@ import simplejson as json
 # Imports local to this App
 import kafka_consts as consts
 from kafka import KafkaConsumer, KafkaProducer, TopicPartition  # pylint: disable=E0611
-from kafka.errors import KafkaTimeoutError, NoBrokersAvailable  # pylint: disable=E0401,E0611
+from kafka.errors import KafkaError, KafkaTimeoutError, NoBrokersAvailable  # pylint: disable=E0401,E0611
+from kafka_auth import build_sasl_config
 from kafka_parser import parse_messages
 
 
@@ -66,11 +67,16 @@ class KafkaConnector(phantom.BaseConnector):
         self._client_args = {"bootstrap_servers": self._host_list}
 
         sec_prot = "PLAINTEXT"
-        if config.get("use_kerberos", False):
+        try:
+            sasl_args = build_sasl_config(config)
+        except ValueError as e:
+            return self.set_status(phantom.APP_ERROR, str(e))
+
+        if sasl_args:
             sec_prot = "SASL_SSL" if config.get("use_ssl") else "SASL_PLAINTEXT"
-            self._client_args.update({"sasl_mechanism": "GSSAPI"})
+            self._client_args.update(sasl_args)
         if config.get("use_ssl"):
-            if "cert_file" not in config and "key_file" not in config and "ca_cert" not in config:
+            if not config.get("sasl_mechanism") and "cert_file" not in config and "key_file" not in config and "ca_cert" not in config:
                 return self.set_status(phantom.APP_ERROR, consts.KAFKA_ERROR_SSL_CONFIG)
             if sec_prot == "PLAINTEXT":
                 sec_prot = "SSL"
@@ -96,22 +102,35 @@ class KafkaConnector(phantom.BaseConnector):
         self.save_state(self._state)
         return phantom.APP_SUCCESS
 
+    def _get_scram_partitions(self, topic):
+        # ApiVersions can succeed before authentication. The producer bounds the metadata wait with max_block_ms.
+        producer = KafkaProducer(allow_auto_create_topics=False, max_block_ms=consts.KAFKA_METADATA_TIMEOUT_MS, **self._client_args)
+        try:
+            return producer.partitions_for(topic)
+        finally:
+            producer.close(timeout=1)
+
     def _test_connectivity(self, param):
         action_result = self.add_action_result(phantom.ActionResult(dict(param)))
-        self.save_progress("Creating a temporary consumer to test connectivity")
-
         config = self.get_config()
 
         if int(config.get("timeout", 0)) < 0:
             return action_result.set_status(phantom.APP_ERROR, consts.KAFKA_ERROR_BAD_TIMEOUT)
 
         try:
-            KafkaConsumer(**self._client_args)
+            if config.get("sasl_mechanism"):
+                self.save_progress("Checking SCRAM authentication and topic metadata")
+                if not self._get_scram_partitions(config["topic"]):
+                    return action_result.set_status(phantom.APP_ERROR, consts.KAFKA_TOPIC_NOT_FOUND)
+            else:
+                self.save_progress("Creating a temporary consumer to test connectivity")
+                KafkaConsumer(**self._client_args)
         except Exception as e:
             self.save_progress(consts.KAFKA_PRODUCER_CREATE_ERROR.format(e))
-            self.save_progress(traceback.format_exc())
-            for line in log_stream.getvalue().split("\n"):
-                self.debug_print("KAFKA LOG: " + line)
+            if not config.get("sasl_mechanism"):
+                self.save_progress(traceback.format_exc())
+                for line in log_stream.getvalue().split("\n"):
+                    self.debug_print("KAFKA LOG: " + line)
             return action_result.set_status(phantom.APP_ERROR, consts.KAFKA_TEST_CONNECTIVITY_FAILED)
 
         if not self._check_hosts(self._host_list):
@@ -184,9 +203,15 @@ class KafkaConnector(phantom.BaseConnector):
         if bool(re.compile(r"[^A-Za-z0-9._-]").search(topic)):
             return action_result.set_status(phantom.APP_ERROR, consts.KAFKA_TOPIC_INVALID_ERROR)
 
-        consumer = KafkaConsumer(**self._client_args)
-
-        partitions = consumer.partitions_for_topic(topic)
+        if config.get("sasl_mechanism"):
+            try:
+                partitions = self._get_scram_partitions(topic)
+            except (KafkaError, OSError, ValueError) as e:
+                return action_result.set_status(phantom.APP_ERROR, consts.KAFKA_PRODUCER_CREATE_ERROR.format(e))
+            consumer = KafkaConsumer(**self._client_args)
+        else:
+            consumer = KafkaConsumer(**self._client_args)
+            partitions = consumer.partitions_for_topic(topic)
         if not partitions:
             return action_result.set_status(phantom.APP_ERROR, consts.KAFKA_TOPIC_NOT_FOUND)
 
@@ -429,7 +454,6 @@ if __name__ == "__main__":
     with open(args.input_test_json) as f:
         in_json = f.read()
         in_json = json.loads(in_json)
-        print(json.dumps(in_json, indent=4))
 
         connector = KafkaConnector()
         connector.print_progress_message = True
