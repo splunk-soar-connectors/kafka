@@ -38,7 +38,9 @@ def parse_messages(topic, messages):
         artifact_json = {}
         artifact_list.append(artifact_json)
 
-        artifact_json["source_data_identifier"] = "{}:{}".format(message["partition"], message["offset"])
+        artifact_json["source_data_identifier"] = "{}:{}".format(
+            message["partition"], message["offset"]
+        )
         artifact_json["cef"] = {"message": message["message"]}
         artifact_json["name"] = message["message"][:100]
 

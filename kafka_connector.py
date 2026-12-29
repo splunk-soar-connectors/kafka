@@ -79,7 +79,9 @@ class KafkaConnector(phantom.BaseConnector):
             if "key_file" in config:
                 self._client_args.update({"ssl_keyfile": config["key_file"]})
             if "ca_cert" in config:
-                self._client_args.update({"ssl_cafile": config["ca_cert"], "ssl_check_hostname": True})
+                self._client_args.update(
+                    {"ssl_cafile": config["ca_cert"], "ssl_check_hostname": True}
+                )
 
         self._client_args.update({"security_protocol": sec_prot})
 
@@ -112,7 +114,9 @@ class KafkaConnector(phantom.BaseConnector):
             self.save_progress(traceback.format_exc())
             for line in log_stream.getvalue().split("\n"):
                 self.debug_print("KAFKA LOG: " + line)
-            return action_result.set_status(phantom.APP_ERROR, consts.KAFKA_TEST_CONNECTIVITY_FAILED)
+            return action_result.set_status(
+                phantom.APP_ERROR, consts.KAFKA_TEST_CONNECTIVITY_FAILED
+            )
 
         if not self._check_hosts(self._host_list):
             self.save_progress(consts.KAFKA_WARNING_SOME_HOSTS_FAILED)
@@ -199,7 +203,9 @@ class KafkaConnector(phantom.BaseConnector):
         if self.is_poll_now():
             consumer.seek_to_beginning()
             max_messages = int(param.get("artifact_count", 0))
-            poll_dict = consumer.poll(timeout_ms=int(config.get("timeout", 0)), max_records=max_messages)
+            poll_dict = consumer.poll(
+                timeout_ms=int(config.get("timeout", 0)), max_records=max_messages
+            )
 
         else:
             self._seek(consumer, tp_list)
@@ -226,7 +232,9 @@ class KafkaConnector(phantom.BaseConnector):
         for container in containers:
             ret_val, message = self._save_container(container)
             if phantom.is_fail(ret_val):
-                return action_result.set_status(phantom.APP_ERROR, consts.KAFKA_ERROR_SAVE_CONTAINER.format(message))
+                return action_result.set_status(
+                    phantom.APP_ERROR, consts.KAFKA_ERROR_SAVE_CONTAINER.format(message)
+                )
 
         if not self.is_poll_now():
             for tp in tp_list:
@@ -254,20 +262,24 @@ class KafkaConnector(phantom.BaseConnector):
         data = param.get("data")
 
         if data_type == "JSON":
-            self._producer.config["value_serializer"] = lambda x: json.dumps(x, indent=4, separators=(",", ": "), ensure_ascii=False).encode(
-                "utf-8"
-            )
+            self._producer.config["value_serializer"] = lambda x: json.dumps(
+                x, indent=4, separators=(",", ": "), ensure_ascii=False
+            ).encode("utf-8")
 
             try:
                 data = json.loads(data)
             except json.scanner.JSONDecodeError as e:
-                return action_result.set_status(phantom.APP_ERROR, consts.KAFKA_ERROR_BAD_JSON.format(e))
+                return action_result.set_status(
+                    phantom.APP_ERROR, consts.KAFKA_ERROR_BAD_JSON.format(e)
+                )
 
         elif data_type == "string":
             pass
 
         else:
-            return action_result.set_status(phantom.APP_ERROR, consts.KAFKA_ERROR_DATA_TYPE.format(data_type))
+            return action_result.set_status(
+                phantom.APP_ERROR, consts.KAFKA_ERROR_DATA_TYPE.format(data_type)
+            )
 
         if not isinstance(data, list):
             data = [data]
@@ -299,12 +311,21 @@ class KafkaConnector(phantom.BaseConnector):
 
             except KafkaTimeoutError:
                 self.save_progress(consts.KAFKA_ERROR_TIMEOUT)
-                action_result.add_data({"message": message, "topic": topic, "status": "failed", "error": consts.KAFKA_ERROR_TIMEOUT})
+                action_result.add_data(
+                    {
+                        "message": message,
+                        "topic": topic,
+                        "status": "failed",
+                        "error": consts.KAFKA_ERROR_TIMEOUT,
+                    }
+                )
                 failed += 1
 
             except Exception as e:
                 self.save_progress(consts.KAFKA_PRODUCER_SEND_ERROR.format(e))
-                action_result.add_data({"message": message, "topic": topic, "status": "failed", "error": str(e)})
+                action_result.add_data(
+                    {"message": message, "topic": topic, "status": "failed", "error": str(e)}
+                )
                 failed += 1
 
         if not timeout:
@@ -315,15 +336,27 @@ class KafkaConnector(phantom.BaseConnector):
                     send.get()
                 except KafkaTimeoutError:
                     self.save_progress(consts.KAFKA_ERROR_TIMEOUT)
-                    action_result.add_data({"message": message, "topic": topic, "status": "failed", "error": consts.KAFKA_ERROR_TIMEOUT})
+                    action_result.add_data(
+                        {
+                            "message": message,
+                            "topic": topic,
+                            "status": "failed",
+                            "error": consts.KAFKA_ERROR_TIMEOUT,
+                        }
+                    )
                     failed += 1
                 except Exception as e:
                     self.save_progress(consts.KAFKA_PRODUCER_SEND_ERROR.format(e))
-                    action_result.add_data({"message": message, "topic": topic, "status": "failed", "error": str(e)})
+                    action_result.add_data(
+                        {"message": message, "topic": topic, "status": "failed", "error": str(e)}
+                    )
                     failed += 1
 
         if failed:
-            return action_result.set_status(phantom.APP_ERROR, consts.KAFKA_ERROR_SEND_FAILED.format(failed, "" if failed == 1 else "s"))
+            return action_result.set_status(
+                phantom.APP_ERROR,
+                consts.KAFKA_ERROR_SEND_FAILED.format(failed, "" if failed == 1 else "s"),
+            )
 
         return action_result.set_status(phantom.APP_SUCCESS, consts.KAFKA_SUCCESS_SEND)
 
@@ -336,7 +369,9 @@ class KafkaConnector(phantom.BaseConnector):
 
                 if len(split_host) == 2:
                     if int(split_host[1]) < 0:
-                        self.save_progress(consts.KAFKA_ERROR_INVALID_PORT.format(host, split_host[1]))
+                        self.save_progress(
+                            consts.KAFKA_ERROR_INVALID_PORT.format(host, split_host[1])
+                        )
                         failed = True
 
                 KafkaProducer(**self._client_args)
@@ -400,7 +435,9 @@ if __name__ == "__main__":
     argparser.add_argument("input_test_json", help="Input Test JSON file")
     argparser.add_argument("-u", "--username", help="username", required=False)
     argparser.add_argument("-p", "--password", help="password", required=False)
-    argparser.add_argument("-v", "--verify", action="store_true", help="verify", required=False, default=False)
+    argparser.add_argument(
+        "-v", "--verify", action="store_true", help="verify", required=False, default=False
+    )
 
     args = argparser.parse_args()
     session_id = None
@@ -411,11 +448,21 @@ if __name__ == "__main__":
             print("Accessing the Login page")
             r = requests.get(login_url, verify=args.verify, timeout=consts.DEFAULT_TIMEOUT)
             csrftoken = r.cookies["csrftoken"]
-            data = {"username": args.username, "password": args.password, "csrfmiddlewaretoken": csrftoken}
+            data = {
+                "username": args.username,
+                "password": args.password,
+                "csrfmiddlewaretoken": csrftoken,
+            }
             headers = {"Cookie": f"csrftoken={csrftoken}", "Referer": login_url}
 
             print("Logging into Platform to get the session id")
-            r2 = requests.post(login_url, verify=args.verify, data=data, headers=headers, timeout=consts.DEFAULT_TIMEOUT)
+            r2 = requests.post(
+                login_url,
+                verify=args.verify,
+                data=data,
+                headers=headers,
+                timeout=consts.DEFAULT_TIMEOUT,
+            )
             session_id = r2.cookies["sessionid"]
 
         except Exception as e:
