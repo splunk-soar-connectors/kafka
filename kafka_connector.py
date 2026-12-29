@@ -29,7 +29,6 @@ from kafka import KafkaConsumer, KafkaProducer, TopicPartition  # pylint: disabl
 from kafka.errors import KafkaTimeoutError, NoBrokersAvailable  # pylint: disable=E0401,E0611
 from kafka_parser import parse_messages
 
-
 logger = logging.getLogger("kafka")
 log_stream = StringIO()
 logging.basicConfig(stream=log_stream, level=logging.DEBUG)

@@ -14,7 +14,6 @@
 # and limitations under the License.
 from datetime import datetime
 
-
 time_format = "%Y-%m-%d %H:%M:%S"
 
 
