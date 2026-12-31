@@ -366,12 +366,9 @@ class KafkaConnector(phantom.BaseConnector):
             try:
                 split_host = host.split(":")
 
-                if len(split_host) == 2:
-                    if int(split_host[1]) < 0:
-                        self.save_progress(
-                            consts.KAFKA_ERROR_INVALID_PORT.format(host, split_host[1])
-                        )
-                        failed = True
+                if len(split_host) == 2 and int(split_host[1]) < 0:
+                    self.save_progress(consts.KAFKA_ERROR_INVALID_PORT.format(host, split_host[1]))
+                    failed = True
 
                 KafkaProducer(**self._client_args)
 
