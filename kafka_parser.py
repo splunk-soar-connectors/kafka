@@ -1,4 +1,4 @@
-# File: kafka_parser.py
+# This source file is kafka_parser.py.
 #
 # Copyright (c) 2017-2026 Splunk Inc.
 #
