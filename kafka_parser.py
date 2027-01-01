@@ -31,9 +31,8 @@ def parse_messages(topic, messages):
     container_json["description"] = "Some messages from Kafka"
     container_json["run_automation"] = False
 
-    count = 0
     num_artifacts = len(messages)
-    for message in messages:
+    for count, message in enumerate(messages):
         artifact_json = {}
         artifact_list.append(artifact_json)
 
@@ -45,7 +44,5 @@ def parse_messages(topic, messages):
 
         if count < num_artifacts - 1:
             artifact_json["run_automation"] = False
-
-        count += 1
 
     return [ret_json]
